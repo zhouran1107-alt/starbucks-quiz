@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>星巴克配方练习</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --green: #00704A;
+    --green-light: #D4EDDA;
+    --green-dark: #004E32;
+    --cream: #F9F6EF;
+    --brown: #1E3932;
+    --text: #1a1a1a;
+    --muted: #6B6B6B;
+    --border: #E0E0E0;
+    --red-bg: #FDECEA;
+    --red: #C0392B;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  body {
+    font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  /* Header */
+  .header {
+    background: var(--brown);
+    padding: 20px 20px 28px;
+    text-align: center;
+    position: relative;
+  }
+  .header-logo {
+    width: 52px; height: 52px;
+    background: var(--green);
+    border-radius: 50%;
+    margin: 0 auto 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .header-logo svg { width: 32px; height: 32px; fill: white; }
+  .header h1 { color: white; font-size: 20px; font-weight: 600; letter-spacing: 0.5px; }
+  .header p { color: rgba(255,255,255,0.65); font-size: 13px; margin-top: 4px; }
+
+  /* Mode toggle */
+  .mode-toggle {
+    margin: 20px 16px 0;
+    background: white;
+    border-radius: 12px;
+    padding: 4px;
+    display: flex;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .mode-btn {
+    flex: 1; padding: 10px 0; border: none; background: transparent;
+    font-size: 14px; font-weight: 500; color: var(--muted);
+    border-radius: 9px; cursor: pointer; transition: all 0.2s;
+  }
+  .mode-btn.active { background: var(--green); color: white; }
+
+  /* Drink selector */
+  .drink-scroll {
+    display: flex; gap: 8px; padding: 16px 16px 4px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .drink-scroll::-webkit-scrollbar { display: none; }
+  .drink-chip {
+    flex-shrink: 0; padding: 7px 14px;
+    background: white; border: 1.5px solid var(--border);
+    border-radius: 20px; font-size: 13px; color: var(--muted);
+    cursor: pointer; white-space: nowrap; transition: all 0.15s;
+    font-family: inherit;
+  }
+  .drink-chip.active {
+    background: var(--green); border-color: var(--green);
+    color: white; font-weight: 500;
+  }
+
+  /* Card */
+  .card {
+    margin: 12px 16px;
+    background: white;
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+  }
+  .card-title { font-size: 17px; font-weight: 600; color: var(--brown); }
+  .card-sub { font-size: 12px; color: var(--muted); margin-top: 3px; margin-bottom: 16px; }
+
+  /* Ingredient row */
+  .ing-row {
+    display: flex; align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #F0F0F0;
+  }
+  .ing-row:last-of-type { border-bottom: none; }
+  .ing-name { flex: 1; font-size: 14px; color: var(--text); }
+  .ing-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .stepper { display: flex; align-items: center; gap: 10px; }
+  .s-btn {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1.5px solid var(--border); background: white;
+    font-size: 18px; color: var(--green); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-family: inherit; line-height: 1;
+  }
+  .s-btn:active { background: var(--green-light); }
+  .s-val { font-size: 15px; font-weight: 600; min-width: 28px; text-align: center; color: var(--text); }
+  .s-unit { font-size: 11px; color: var(--muted); min-width: 28px; }
+
+  /* Check button */
+  .check-btn {
+    width: 100%; margin-top: 16px; padding: 14px;
+    background: var(--green); color: white;
+    border: none; border-radius: var(--radius-sm);
+    font-size: 16px; font-weight: 600; cursor: pointer;
+    font-family: inherit; letter-spacing: 0.3px;
+    transition: opacity 0.15s;
+  }
+  .check-btn:active { opacity: 0.85; }
+
+  /* Result banner */
+  .result-banner {
+    margin-top: 12px; padding: 12px 14px;
+    border-radius: var(--radius-sm); font-size: 14px;
+    display: none; line-height: 1.6;
+  }
+  .result-banner.correct {
+    background: var(--green-light); color: var(--green-dark);
+    display: block;
+  }
+  .result-banner.wrong {
+    background: var(--red-bg); color: var(--red);
+    display: block;
+  }
+  .result-banner .rb-title { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+
+  /* Quiz progress */
+  .progress-bar {
+    margin: 12px 16px 0;
+    height: 4px; background: var(--border); border-radius: 2px; overflow: hidden;
+  }
+  .progress-fill { height: 100%; background: var(--green); border-radius: 2px; transition: width 0.3s; }
+  .progress-label { text-align: right; font-size: 12px; color: var(--muted); margin: 4px 16px 0; }
+
+  /* Next button */
+  .next-btn {
+    width: 100%; margin-top: 10px; padding: 14px;
+    background: var(--brown); color: white;
+    border: none; border-radius: var(--radius-sm);
+    font-size: 15px; font-weight: 500; cursor: pointer;
+    font-family: inherit; display: none;
+  }
+  .next-btn:active { opacity: 0.85; }
+
+  /* Score screen */
+  .score-screen { text-align: center; padding: 32px 20px; }
+  .score-circle {
+    width: 110px; height: 110px; border-radius: 50%;
+    background: var(--green); color: white;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+    box-shadow: 0 4px 20px rgba(0,112,74,0.3);
+  }
+  .score-num { font-size: 38px; font-weight: 700; line-height: 1; }
+  .score-denom { font-size: 13px; opacity: 0.8; }
+  .score-pct { font-size: 22px; font-weight: 600; color: var(--brown); }
+  .score-msg { font-size: 15px; color: var(--muted); margin-top: 6px; }
+  .restart-btn {
+    margin-top: 28px; padding: 14px 40px;
+    background: var(--green); color: white;
+    border: none; border-radius: var(--radius-sm);
+    font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+
+  /* Practice info box */
+  .info-box {
+    margin: 0 16px 12px;
+    padding: 12px 14px;
+    background: white;
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--green);
+    font-size: 13px; color: var(--muted); line-height: 1.6;
+  }
+  .correct-mark { color: var(--green); font-weight: 600; }
+  .wrong-mark { color: var(--red); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><text x="12" y="17" text-anchor="middle" font-size="13" fill="#00704A" font-weight="bold" font-family="serif">S</text></svg>
+  </div>
+  <h1>星巴克配方练习</h1>
+  <p>掌握经典饮品的标准配方</p>
+</div>
+
+<div class="mode-toggle">
+  <button class="mode-btn active" id="btnPractice" onclick="setMode('practice')">📖 练习模式</button>
+  <button class="mode-btn" id="btnQuiz" onclick="setMode('quiz')">✏️ 测验模式</button>
+</div>
+
+<!-- PRACTICE -->
+<div id="practiceView">
+  <div class="drink-scroll" id="practiceChips"></div>
+  <div class="info-box">滑动选择饮品，用 ＋/－ 熟悉配料比例，配方中带提示。</div>
+  <div id="practiceCard"></div>
+</div>
+
+<!-- QUIZ -->
+<div id="quizView" style="display:none">
+  <div class="progress-bar"><div class="progress-fill" id="progFill" style="width:0%"></div></div>
+  <div class="progress-label" id="progLabel">第 1 题 / 共 6 题</div>
+  <div id="quizCard"></div>
+  <div id="scoreScreen" style="display:none"></div>
+</div>
+
+<script>
+const DRINKS = [
+  {
+    id: 'latte', name: '拿铁 Latte', size: 'Tall (12oz)', emoji: '☕',
+    ingredients: [
+      { name: '浓缩', amount: 1, unit: 'shots', hint: 'Tall = 1 shot' },
+      { name: '蒸奶', amount: 150, unit: 'ml', hint: '约¾杯，丝滑微泡' },
+      { name: '奶泡', amount: 10, unit: 'ml', hint: '薄薄一层封顶' },
+    ]
+  },
+  {
+    id: 'cap', name: '卡布奇诺 Cappuccino', size: 'Tall (12oz)', emoji: '🍵',
+    ingredients: [
+      { name: '浓缩', amount: 1, unit: 'shots', hint: 'Tall = 1 shot' },
+      { name: '蒸奶', amount: 80, unit: 'ml', hint: '比拿铁少很多' },
+      { name: '厚奶泡', amount: 60, unit: 'ml', hint: '奶泡是灵魂' },
+    ]
+  },
+  {
+    id: 'mocha', name: '摩卡 Mocha', size: 'Grande (16oz)', emoji: '🍫',
+    ingredients: [
+      { name: '浓缩', amount: 2, unit: 'shots', hint: 'Grande = 2 shots' },
+      { name: '摩卡酱', amount: 3, unit: '泵', hint: 'Grande默认3泵' },
+      { name: '蒸奶', amount: 160, unit: 'ml', hint: '' },
+      { name: '鲜奶油', amount: 1, unit: '层', hint: '顶部旋转挤出' },
+    ]
+  },
+  {
+    id: 'cm', name: '焦糖玛奇朵', size: 'Grande (16oz)', emoji: '🍮',
+    ingredients: [
+      { name: '香草糖浆', amount: 3, unit: '泵', hint: 'Grande = 3泵' },
+      { name: '蒸奶', amount: 180, unit: 'ml', hint: '先倒奶' },
+      { name: '浓缩', amount: 2, unit: 'shots', hint: '从上往下穿透' },
+      { name: '焦糖酱', amount: 1, unit: '层', hint: '格子图案封顶' },
+    ]
+  },
+  {
+    id: 'fw', name: '馥芮白 Flat White', size: 'Tall (12oz)', emoji: '🥛',
+    ingredients: [
+      { name: 'Ristretto', amount: 2, unit: 'shots', hint: '双份短萃，更甜更醇' },
+      { name: '蒸奶', amount: 130, unit: 'ml', hint: '丝绒质地微泡' },
+      { name: '奶泡', amount: 5, unit: 'ml', hint: '极薄，几乎没有' },
+    ]
+  },
+  {
+    id: 'americano', name: '美式 Americano', size: 'Grande (16oz)', emoji: '⚫',
+    ingredients: [
+      { name: '浓缩', amount: 2, unit: 'shots', hint: 'Grande = 2 shots' },
+      { name: '热水', amount: 240, unit: 'ml', hint: '先水后咖啡保留油脂' },
+    ]
+  },
+];
+
+let mode = 'practice';
+let activeDrink = 0;
+const practiceVals = {};
+
+// --- Practice ---
+function renderPracticeChips() {
+  document.getElementById('practiceChips').innerHTML = DRINKS.map((d, i) =>
+    `<button class="drink-chip ${i===activeDrink?'active':''}" onclick="selectDrink(${i})">${d.emoji} ${d.name.split(' ')[0]}</button>`
+  ).join('');
+}
+
+function selectDrink(i) {
+  activeDrink = i;
+  renderPracticeChips();
+  renderPracticeCard();
+}
+
+function renderPracticeCard() {
+  const d = DRINKS[activeDrink];
+  if (!practiceVals[d.id]) practiceVals[d.id] = d.ingredients.map(ing => ing.amount);
+  const vals = practiceVals[d.id];
+  document.getElementById('practiceCard').innerHTML = `
+    <div class="card">
+      <div class="card-title">${d.emoji} ${d.name}</div>
+      <div class="card-sub">${d.size} · 标准配方</div>
+      ${d.ingredients.map((ing, ii) => `
+        <div class="ing-row">
+          <div style="flex:1">
+            <div class="ing-name">${ing.name}</div>
+            ${ing.hint ? `<div class="ing-hint">💡 ${ing.hint}</div>` : ''}
+          </div>
+          <div class="stepper">
+            <button class="s-btn" onclick="adjustP(${ii},-1)">−</button>
+            <span class="s-val" id="pv${ii}">${vals[ii]}</span>
+            <button class="s-btn" onclick="adjustP(${ii},1)">+</button>
+            <span class="s-unit">${ing.unit}</span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function adjustP(ii, delta) {
+  const d = DRINKS[activeDrink];
+  if (!practiceVals[d.id]) practiceVals[d.id] = d.ingredients.map(ing => ing.amount);
+  practiceVals[d.id][ii] = Math.max(0, practiceVals[d.id][ii] + delta);
+  document.getElementById('pv'+ii).textContent = practiceVals[d.id][ii];
+}
+
+// --- Quiz ---
+let quizOrder = [], quizIdx = 0, quizScore = 0, quizChecked = false;
+let quizVals = [];
+
+function startQuiz() {
+  quizOrder = [...DRINKS].sort(() => Math.random() - 0.5);
+  quizIdx = 0; quizScore = 0; quizChecked = false;
+  document.getElementById('quizCard').style.display = '';
+  document.getElementById('scoreScreen').style.display = 'none';
+  renderQuizCard();
+}
+
+function renderQuizCard() {
+  if (quizIdx >= quizOrder.length) { renderScore(); return; }
+  const d = quizOrder[quizIdx];
+  quizVals = d.ingredients.map(() => 0);
+  quizChecked = false;
+  const pct = Math.round(quizIdx / quizOrder.length * 100);
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progLabel').textContent = `第 ${quizIdx+1} 题 / 共 ${quizOrder.length} 题`;
+
+  document.getElementById('quizCard').innerHTML = `
+    <div class="card">
+      <div class="card-title">${d.emoji} ${d.name}</div>
+      <div class="card-sub">${d.size} · 填写正确的配料量</div>
+      ${d.ingredients.map((ing, ii) => `
+        <div class="ing-row">
+          <div style="flex:1">
+            <div class="ing-name">${ing.name}</div>
+          </div>
+          <div class="stepper">
+            <button class="s-btn" onclick="adjustQ(${ii},-1)">−</button>
+            <span class="s-val" id="qv${ii}" style="transition:color 0.2s">0</span>
+            <button class="s-btn" onclick="adjustQ(${ii},1)">+</button>
+            <span class="s-unit">${ing.unit}</span>
+          </div>
+        </div>
+      `).join('')}
+      <button class="check-btn" id="checkBtn" onclick="checkAnswer()">检查答案</button>
+      <div class="result-banner" id="resultBanner"></div>
+      <button class="next-btn" id="nextBtn" onclick="nextQ()">${quizIdx < quizOrder.length-1 ? '下一题 →' : '查看结果 →'}</button>
+    </div>
+  `;
+}
+
+function adjustQ(ii, delta) {
+  if (quizChecked) return;
+  quizVals[ii] = Math.max(0, quizVals[ii] + delta);
+  document.getElementById('qv'+ii).textContent = quizVals[ii];
+}
+
+function checkAnswer() {
+  if (quizChecked) return;
+  quizChecked = true;
+  const d = quizOrder[quizIdx];
+  let allCorrect = quizVals.every((v, i) => v === d.ingredients[i].amount);
+  if (allCorrect) quizScore++;
+
+  const banner = document.getElementById('resultBanner');
+  if (allCorrect) {
+    banner.className = 'result-banner correct';
+    banner.innerHTML = `<div class="rb-title">✅ 完全正确！</div>你已掌握 ${d.name.split(' ')[0]} 的配方。`;
+  } else {
+    let details = d.ingredients.map((ing, i) => {
+      if (quizVals[i] !== ing.amount) {
+        return `<span class="wrong-mark">${ing.name}</span>：你填 ${quizVals[i]}，正确 <span class="correct-mark">${ing.amount} ${ing.unit}</span>`;
+      }
+      return null;
+    }).filter(Boolean).join('<br>');
+    banner.className = 'result-banner wrong';
+    banner.innerHTML = `<div class="rb-title">❌ 有误</div>${details}`;
+    d.ingredients.forEach((ing, i) => {
+      const el = document.getElementById('qv'+i);
+      if (el) el.style.color = quizVals[i] === ing.amount ? '#00704A' : '#C0392B';
+    });
+  }
+  document.getElementById('checkBtn').style.display = 'none';
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+function nextQ() {
+  quizIdx++;
+  renderQuizCard();
+}
+
+function renderScore() {
+  document.getElementById('progFill').style.width = '100%';
+  document.getElementById('progLabel').textContent = '测验完成！';
+  document.getElementById('quizCard').style.display = 'none';
+  const pct = Math.round(quizScore / quizOrder.length * 100);
+  const msg = pct === 100 ? '🏆 满分！你是配方大师！' :
+              pct >= 80  ? '🌟 很厉害！还差一点点' :
+              pct >= 60  ? '👍 及格了，继续加油' : '☕ 多练几次就记住啦';
+  document.getElementById('scoreScreen').innerHTML = `
+    <div class="card score-screen">
+      <div class="score-circle">
+        <div class="score-num">${quizScore}</div>
+        <div class="score-denom">/ ${quizOrder.length}</div>
+      </div>
+      <div class="score-pct">正确率 ${pct}%</div>
+      <div class="score-msg">${msg}</div>
+      <button class="restart-btn" onclick="startQuiz()">再来一次</button>
+    </div>
+  `;
+  document.getElementById('scoreScreen').style.display = 'block';
+}
+
+// --- Mode switching ---
+function setMode(m) {
+  mode = m;
+  document.getElementById('btnPractice').className = 'mode-btn' + (m==='practice'?' active':'');
+  document.getElementById('btnQuiz').className = 'mode-btn' + (m==='quiz'?' active':'');
+  document.getElementById('practiceView').style.display = m==='practice' ? '' : 'none';
+  document.getElementById('quizView').style.display = m==='quiz' ? '' : 'none';
+  if (m==='quiz') startQuiz();
+}
+
+// Init
+renderPracticeChips();
+renderPracticeCard();
+</script>
+</body>
+</html>
